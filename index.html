@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>내 차 어디?</title>
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="내차어디">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2706/2706042.png">
+
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --text-main: #1a1a2e;
+            --text-sub: #6b7280;
+            --card-bg: #ffffff;
+            --input-bg: #f9fafb;
+            --btn-green-bg: #dcfce7;
+            --btn-green-text: #16a34a;
+            --btn-orange-bg: #fff7ed;
+            --btn-orange-text: #ea580c;
+            --border-color: rgba(0, 0, 0, 0.08);
+            --active-btn: #e5e7eb;
+        }
+        [data-theme="dark"] {
+            --bg-color: #121318;
+            --text-main: #ffffff;
+            --text-sub: #8b8b93;
+            --card-bg: #1c1d22;
+            --input-bg: #232428;
+            --btn-green-bg: #102a1d;
+            --btn-green-text: #2db75b;
+            --btn-orange-bg: #362415;
+            --btn-orange-text: #e78d46;
+            --border-color: rgba(255, 255, 255, 0.05);
+            --active-btn: #25262c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 24px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .page {
+            display: none;
+            width: 100%;
+            max-width: 400px;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        .page.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .header-title h1 {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .header-title p {
+            font-size: 14px;
+            color: var(--text-sub);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .settings-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-main);
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .settings-btn:active {
+            transform: scale(0.95);
+            background: var(--active-btn);
+        }
+
+        /* 다크모드 토글 */
+        .theme-toggle {
+            position: relative;
+            width: 52px;
+            height: 28px;
+            cursor: pointer;
+        }
+        .theme-toggle input {
+            opacity: 0; width: 0; height: 0; position: absolute;
+        }
+        .theme-track {
+            position: absolute;
+            inset: 0;
+            background: #cbd5e1;
+            border-radius: 999px;
+            transition: background 0.3s;
+        }
+        [data-theme="dark"] .theme-track { background: #4f46e5; }
+        .theme-thumb {
+            position: absolute;
+            top: 3px; left: 3px;
+            width: 22px; height: 22px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+        [data-theme="dark"] .theme-thumb { transform: translateX(24px); }
+
+        /* 위치 카드 */
+        .status-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 40px 20px;
+            text-align: center;
+        }
+        .status-card h2 {
+            color: var(--text-sub);
+            font-size: 14px;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .floor {
+            font-size: 32px;
+            font-weight: 800;
+            color: #9ca3af;
+        }
+        .floor.has-data {
+            color: var(--text-main);
+            font-size: 40px;
+        }
+
+        /* 버튼 */
+        .grid-buttons { display: flex; gap: 16px; }
+        .btn-large {
+            flex: 1;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px 0;
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-large:active { transform: scale(0.96); background: #e5e7eb; }
+
+        .custom-input {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 20px;
+            font-size: 16px;
+            color: var(--text-main);
+            text-align: center;
+            outline: none;
+        }
+        .custom-input::placeholder { color: #9ca3af; font-weight: 500; }
+        .custom-input:focus { border-color: #6366f1; }
+
+        .action-buttons { display: flex; gap: 16px; height: 54px; }
+        .btn-action {
+            flex: 1;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-action:active { transform: scale(0.96); }
+        .btn-save-text {
+            background: var(--btn-green-bg);
+            color: var(--btn-green-text);
+            border: 1px solid rgba(22,163,74,0.2);
+        }
+        .btn-photo {
+            background: var(--btn-orange-bg);
+            color: var(--btn-orange-text);
+            border: 1px solid rgba(234,88,12,0.2);
+        }
+
+        .photo-preview {
+            width: 100%;
+            border-radius: 12px;
+            margin-top: 16px;
+            max-height: 200px;
+            object-fit: cover;
+            display: none;
+        }
+
+        /* 설정 페이지 */
+        .settings-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 20px 24px;
+        }
+        .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .settings-row:last-child { border-bottom: none; }
+        .settings-row-label { display: flex; flex-direction: column; gap: 3px; }
+        .settings-row-label span { font-size: 15px; font-weight: 600; color: var(--text-main); }
+        .settings-row-label small { font-size: 12px; color: var(--text-sub); }
+        .btn-danger {
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid rgba(220,38,38,0.2);
+            border-radius: 10px;
+            padding: 9px 16px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-danger:active { transform: scale(0.95); }
+        [data-theme="dark"] .btn-danger {
+            background: #3b1212;
+            color: #f87171;
+            border-color: rgba(248,113,113,0.2);
+        }
+        .settings-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            margin: 24px 0 10px;
+        }
+
+        /* 저장 크기 표시 배지 */
+        .photo-size-badge {
+            display: inline-block;
+            font-size: 11px;
+            color: var(--text-sub);
+            margin-top: 6px;
+            opacity: 0.7;
+        }
+
+        /* 토스트 */
+        .toast {
+            position: fixed;
+            bottom: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a1a2e;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 24px;
+            font-weight: 700;
+            font-size: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .toast.show { bottom: 40px; }
+    </style>
+</head>
+<body>
+
+    <!-- 메인 페이지 -->
+    <div id="mainPage" class="page active">
+        <div class="header">
+            <div class="header-title">
+                <h1><i class="fa-solid fa-car"></i> 내차 어디?</h1>
+                <p>터치 한 번으로 주차 위치를 기억하세요</p>
+            </div>
+            <div class="header-actions">
+                <label class="theme-toggle" title="다크/라이트 모드">
+                    <input type="checkbox" id="themeToggle" onchange="toggleTheme(this.checked)">
+                    <div class="theme-track"></div>
+                    <div class="theme-thumb" id="themeIcon">☀️</div>
+                </label>
+                <button class="settings-btn" onclick="openPage('settingsPage')">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="status-card">
+                <h2>PARKED AT</h2>
+                <div id="floorDisplay" class="floor">등록되지 않음</div>
+                <img id="photoPreview" class="photo-preview" src="" alt="주차 사진">
+                <div id="photoSizeBadge" class="photo-size-badge" style="display:none;"></div>
+            </div>
+
+            <div class="grid-buttons">
+                <button class="btn-large" onclick="saveLocation('B1')">B1</button>
+                <button class="btn-large" onclick="saveLocation('B2')">B2</button>
+            </div>
+
+            <input type="text" id="customInput" class="custom-input" placeholder="직접 입력 (예: 야외 기둥)">
+
+            <div class="action-buttons">
+                <button class="btn-action btn-photo" onclick="document.getElementById('fileInput').click()">
+                    <i class="fa-solid fa-camera"></i> 사진 촬영
+                </button>
+                <button class="btn-action btn-save-text" onclick="saveCustomText()">
+                    텍스트 저장
+                </button>
+                <input type="file" id="fileInput" accept="image/*" capture="environment"
+                       style="display:none;" onchange="savePhoto(event)">
+            </div>
+        </div>
+    </div>
+
+    <!-- 설정 페이지 -->
+    <div id="settingsPage" class="page">
+        <div class="header" style="align-items:center; margin-bottom:24px;">
+            <button class="settings-btn" onclick="openPage('mainPage')">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <h1 style="font-size:20px; font-weight:bold;">설정</h1>
+            <div style="width:44px;"></div>
+        </div>
+
+        <div class="container">
+            <p class="settings-section-title">화면</p>
+            <div class="settings-card">
+                <div class="settings-row">
+                    <div class="settings-row-label">
+                        <span>다크 모드</span>
+                        <small>어두운 테마로 전환합니다</small>
+                    </div>
+                    <label class="theme-toggle">
+                        <input type="checkbox" id="themeToggleSettings" onchange="toggleThemeAll(this.checked)">
+                        <div class="theme-track"></div>
+                        <div class="theme-thumb" id="themeIconSettings">☀️</div>
+                    </label>
+                </div>
+            </div>
+
+            <p class="settings-section-title">사진 품질</p>
+            <div class="settings-card">
+                <div class="settings-row">
+                    <div class="settings-row-label">
+                        <span>최대 가로/세로</span>
+                        <small>리사이징 기준 (px)</small>
+                    </div>
+                    <select id="maxSizeSetting" class="custom-input"
+                            style="width:110px; padding:8px 10px; font-size:14px; text-align:right;"
+                            onchange="saveSetting('maxSize', this.value)">
+                        <option value="600">600px</option>
+                        <option value="800" selected>800px</option>
+                        <option value="1024">1024px</option>
+                        <option value="1280">1280px</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-label">
+                        <span>JPEG 품질</span>
+                        <small>낮을수록 용량 ↓ (문자 식별용 60% 권장)</small>
+                    </div>
+                    <select id="qualitySetting" class="custom-input"
+                            style="width:110px; padding:8px 10px; font-size:14px; text-align:right;"
+                            onchange="saveSetting('quality', this.value)">
+                        <option value="0.4">40%</option>
+                        <option value="0.5">50%</option>
+                        <option value="0.6" selected>60%</option>
+                        <option value="0.7">70%</option>
+                        <option value="0.8">80%</option>
+                    </select>
+                </div>
+            </div>
+
+            <p class="settings-section-title">데이터</p>
+            <div class="settings-card">
+                <div class="settings-row">
+                    <div class="settings-row-label">
+                        <span>사진 삭제</span>
+                        <small>저장된 주차 사진을 삭제합니다</small>
+                    </div>
+                    <button class="btn-danger" onclick="deletePhoto()">삭제</button>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-row-label">
+                        <span>전체 초기화</span>
+                        <small>주차 위치와 사진을 모두 지웁니다</small>
+                    </div>
+                    <button class="btn-danger" onclick="resetAll()">초기화</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+    // ─── 페이지 전환 ────────────────────────────────────────────────────────────
+    function openPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+    }
+
+    // ─── 토스트 ─────────────────────────────────────────────────────────────────
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // ─── 사진 리사이징 (Canvas) ──────────────────────────────────────────────────
+    // maxPx: 가로/세로 최대 픽셀, quality: JPEG 품질 0~1
+    function resizeImage(file, maxPx, quality) {
+        return new Promise((resolve) => {
+            const img = new Image();
+            const url = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+
+                let { width, height } = img;
+                // 비율 유지하며 축소
+                if (width > maxPx || height > maxPx) {
+                    if (width > height) {
+                        height = Math.round(height * maxPx / width);
+                        width  = maxPx;
+                    } else {
+                        width  = Math.round(width * maxPx / height);
+                        height = maxPx;
+                    }
+                }
+
+                const canvas  = document.createElement('canvas');
+                canvas.width  = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+
+                // dataURL → Blob
+                canvas.toBlob(blob => resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', quality) }),
+                              'image/jpeg', quality);
+            };
+            img.src = url;
+        });
+    }
+
+    // ─── localStorage 키 ─────────────────────────────────────────────────────────
+    const KEYS = { floor: 'pk_floor', photo: 'pk_photo', theme: 'pk_theme',
+                   maxSize: 'pk_maxSize', quality: 'pk_quality' };
+
+    function saveSetting(key, val) {
+        localStorage.setItem(KEYS[key], val);
+    }
+
+    // ─── 화면 갱신 ───────────────────────────────────────────────────────────────
+    function updateDisplay(floor, photoDataUrl) {
+        const floorEl  = document.getElementById('floorDisplay');
+        const photoEl  = document.getElementById('photoPreview');
+        const badgeEl  = document.getElementById('photoSizeBadge');
+
+        if (photoDataUrl) {
+            photoEl.src            = photoDataUrl;
+            photoEl.style.display  = 'block';
+            floorEl.style.display  = 'none';
+            // 용량 표시 (base64 → 실제 바이트 추정)
+            const bytes = Math.round((photoDataUrl.length * 3) / 4);
+            badgeEl.textContent    = `📦 ${(bytes / 1024).toFixed(0)} KB`;
+            badgeEl.style.display  = 'block';
+        } else {
+            photoEl.style.display  = 'none';
+            photoEl.src            = '';
+            badgeEl.style.display  = 'none';
+            floorEl.style.display  = 'block';
+
+            if (floor && floor !== '등록되지 않음') {
+                floorEl.textContent = floor;
+                floorEl.classList.add('has-data');
+            } else {
+                floorEl.textContent = '등록되지 않음';
+                floorEl.classList.remove('has-data');
+            }
+        }
+    }
+
+    // ─── 위치 저장 (텍스트) ──────────────────────────────────────────────────────
+    function saveLocation(floor) {
+        // 텍스트 저장 시 사진 삭제
+        localStorage.setItem(KEYS.floor, floor);
+        localStorage.removeItem(KEYS.photo);
+        updateDisplay(floor, null);
+        showToast(`✅ ${floor} 저장 완료`);
+        document.getElementById('customInput').value = '';
+    }
+
+    function saveCustomText() {
+        const val = document.getElementById('customInput').value.trim();
+        if (!val) { showToast('위치를 입력하세요'); return; }
+        saveLocation(val);
+    }
+
+    // ─── 사진 저장 (리사이징 포함) ───────────────────────────────────────────────
+    async function savePhoto(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        // 현재 floor 값 유지
+        const currentFloor = localStorage.getItem(KEYS.floor) || '사진 저장됨';
+        const customVal    = document.getElementById('customInput').value.trim();
+        const floorToSave  = customVal || currentFloor;
+
+        // 설정값 불러오기
+        const maxPx   = parseInt(localStorage.getItem(KEYS.maxSize) || '800');
+        const quality = parseFloat(localStorage.getItem(KEYS.quality) || '0.6');
+
+        showToast('🔄 사진 압축 중...');
+
+        try {
+            const { dataUrl } = await resizeImage(file, maxPx, quality);
+
+            // 즉시 미리보기
+            document.getElementById('photoPreview').src           = dataUrl;
+            document.getElementById('photoPreview').style.display = 'block';
+            document.getElementById('floorDisplay').style.display = 'none';
+
+            // localStorage 저장
+            localStorage.setItem(KEYS.floor, floorToSave);
+            localStorage.setItem(KEYS.photo, dataUrl);
+
+            // 용량 표시
+            const bytes = Math.round((dataUrl.length * 3) / 4);
+            const badge = document.getElementById('photoSizeBadge');
+            badge.textContent   = `📦 ${(bytes / 1024).toFixed(0)} KB`;
+            badge.style.display = 'block';
+
+            document.getElementById('customInput').value = '';
+            showToast(`📸 사진 저장 완료 (${(bytes/1024).toFixed(0)} KB)`);
+        } catch(e) {
+            console.error(e);
+            showToast('❌ 사진 저장 실패');
+        }
+
+        // input 초기화 (같은 파일 재선택 가능하게)
+        event.target.value = '';
+    }
+
+    // ─── 설정: 사진 삭제 ─────────────────────────────────────────────────────────
+    function deletePhoto() {
+        if (!confirm('저장된 사진을 삭제할까요?')) return;
+        localStorage.removeItem(KEYS.photo);
+        const floor = localStorage.getItem(KEYS.floor) || '등록되지 않음';
+        updateDisplay(floor, null);
+        showToast('🗑️ 사진이 삭제되었습니다');
+        openPage('mainPage');
+    }
+
+    // ─── 설정: 전체 초기화 ───────────────────────────────────────────────────────
+    function resetAll() {
+        if (!confirm('주차 위치와 사진을 모두 초기화할까요?')) return;
+        localStorage.removeItem(KEYS.floor);
+        localStorage.removeItem(KEYS.photo);
+        updateDisplay('등록되지 않음', null);
+        showToast('🔄 초기화 완료');
+        openPage('mainPage');
+    }
+
+    // ─── 다크모드 ────────────────────────────────────────────────────────────────
+    function toggleTheme(isDark) {
+        const iconM = document.getElementById('themeIcon');
+        const iconS = document.getElementById('themeIconSettings');
+        const tS    = document.getElementById('themeToggleSettings');
+        if (isDark) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            iconM.textContent = '🌙'; if (iconS) iconS.textContent = '🌙';
+            if (tS) tS.checked = true;
+            localStorage.setItem(KEYS.theme, 'dark');
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+            iconM.textContent = '☀️'; if (iconS) iconS.textContent = '☀️';
+            if (tS) tS.checked = false;
+            localStorage.setItem(KEYS.theme, 'light');
+        }
+    }
+    function toggleThemeAll(isDark) {
+        document.getElementById('themeToggle').checked = isDark;
+        toggleTheme(isDark);
+    }
+
+    // ─── 초기 로딩 ───────────────────────────────────────────────────────────────
+    window.addEventListener('DOMContentLoaded', () => {
+        // 테마 복원
+        const theme = localStorage.getItem(KEYS.theme) || 'light';
+        const tM    = document.getElementById('themeToggle');
+        const tS    = document.getElementById('themeToggleSettings');
+        const isDark = theme === 'dark';
+        tM.checked = isDark; if (tS) tS.checked = isDark;
+        toggleTheme(isDark);
+
+        // 사진 품질 설정 복원
+        const maxSize = localStorage.getItem(KEYS.maxSize);
+        const quality = localStorage.getItem(KEYS.quality);
+        if (maxSize) document.getElementById('maxSizeSetting').value = maxSize;
+        if (quality) document.getElementById('qualitySetting').value = quality;
+
+        // 주차 데이터 복원
+        const floor = localStorage.getItem(KEYS.floor);
+        const photo = localStorage.getItem(KEYS.photo);
+        updateDisplay(floor || '등록되지 않음', photo || null);
+    });
+    </script>
+</body>
+</html>
